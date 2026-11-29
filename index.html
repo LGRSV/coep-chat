@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat COEP</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b4532f'/%3E%3Cpath d='M9 16a7 7 0 0 1 12-4.9M23 16a7 7 0 0 1-12 4.9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;1,8..60,500&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" id="hl-claro" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<link rel="stylesheet" id="hl-escuro" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+:root{
+  --fundo:#f7f6f2; --lateral:#efede6; --cartao:#ffffff; --texto:#22211e; --suave:#6b6860; --linha:#e3e0d7;
+  --destaque:#b4532f; --destaque-2:#9a4424; --balao:#eae7de; --perigo:#b3261e; --ok:#2f7d4f; --sombra:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);
+  --serif:"Source Serif 4",Georgia,serif; --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --fundo:#1f1e1c; --lateral:#191816; --cartao:#2a2926; --texto:#ecebe6; --suave:#a29f96; --linha:#3a3934;
+  --destaque:#d9774f; --destaque-2:#e58a63; --balao:#33322e; --perigo:#f2867c; --ok:#6cc58e; --sombra:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);
+}}
+:root[data-theme="dark"]{
+  --fundo:#1f1e1c; --lateral:#191816; --cartao:#2a2926; --texto:#ecebe6; --suave:#a29f96; --linha:#3a3934;
+  --destaque:#d9774f; --destaque-2:#e58a63; --balao:#33322e; --perigo:#f2867c; --ok:#6cc58e; --sombra:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fundo);color:var(--texto);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--destaque)}
+.oculto{display:none!important}
+.marca{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:20px}
+.marca i{width:28px;height:28px;border-radius:8px;background:var(--destaque);display:grid;place-items:center;flex:none}
+.marca i svg{width:16px;height:16px}
+
+/* login */
+#tela-login{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+.caixa-login{width:100%;max-width:380px}
+.caixa-login h1{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.15;margin:28px 0 6px}
+.caixa-login h1 em{color:var(--destaque)}
+.caixa-login p.sub{color:var(--suave);margin:0 0 24px}
+.abas{display:flex;gap:4px;background:var(--lateral);padding:4px;border-radius:10px;margin-bottom:18px}
+.abas button{flex:1;border:0;background:none;padding:8px;border-radius:7px;color:var(--suave)}
+.abas button.ativa{background:var(--cartao);color:var(--texto);box-shadow:var(--sombra)}
+label{display:block;font-size:13px;color:var(--suave);margin:12px 0 5px}
+.campo{width:100%;padding:11px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--cartao);outline:none}
+.campo:focus{border-color:var(--destaque)}
+.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--destaque);color:#fff;font-weight:500}
+.btn:hover{background:var(--destaque-2)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.largo{width:100%;margin-top:18px}
+.btn.fantasma{background:none;color:var(--texto);border:1px solid var(--linha)}
+.btn.fantasma:hover{background:var(--lateral)}
+.btn.pequeno{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.perigo{background:none;color:var(--perigo);border:1px solid var(--linha)}
+.aviso-erro{color:var(--perigo);font-size:14px;min-height:22px;margin-top:10px}
+.dica{font-size:13px;color:var(--suave)}
+
+/* app */
+#app{display:flex;height:100%;height:100dvh}
+#lateral{width:272px;flex:none;background:var(--lateral);border-right:1px solid var(--linha);display:flex;flex-direction:column;transition:transform .2s}
+.lat-topo{padding:14px 14px 8px;display:flex;align-items:center;justify-content:space-between}
+.nova{margin:6px 12px 10px;display:flex;align-items:center;gap:8px;border:1px solid var(--linha);background:var(--cartao);border-radius:10px;padding:9px 12px;text-align:left}
+.nova:hover{border-color:var(--destaque)}
+.busca{margin:0 12px 8px}
+.busca input{width:100%;padding:7px 10px;border-radius:8px;border:1px solid transparent;background:transparent;font-size:14px}
+.busca input:focus{background:var(--cartao);border-color:var(--linha);outline:none}
+#lista{flex:1;overflow:auto;padding:0 8px 8px}
+.grupo{font-size:12px;color:var(--suave);padding:12px 8px 4px;font-weight:500}
+.item{display:flex;align-items:center;border-radius:8px;padding:7px 8px;gap:6px;font-size:14px;color:var(--texto);cursor:pointer}
+.item:hover{background:rgba(127,120,100,.12)}
+.item.atual{background:rgba(127,120,100,.2)}
+.item span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .menu{opacity:0;border:0;background:none;padding:2px 4px;border-radius:6px;color:var(--suave)}
+.item:hover .menu,.item.atual .menu{opacity:1}
+.lat-pe{border-top:1px solid var(--linha);padding:10px 12px;display:flex;align-items:center;gap:8px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--destaque);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
+.lat-pe .nome{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icone{border:0;background:none;padding:6px;border-radius:8px;color:var(--suave);display:grid;place-items:center}
+.icone:hover{background:rgba(127,120,100,.15);color:var(--texto)}
+.icone svg{width:18px;height:18px}
+
+#principal{flex:1;display:flex;flex-direction:column;min-width:0}
+.topo{height:52px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid transparent}
+.topo .titulo{flex:1;font-size:14px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#abrir-lateral{display:none}
+#rolagem{flex:1;overflow:auto}
+#mensagens{max-width:760px;margin:0 auto;padding:12px 20px 40px}
+.boas{max-width:760px;margin:12vh auto 0;padding:0 20px;text-align:center}
+.boas h2{font-family:var(--serif);font-weight:500;font-size:38px;margin:0 0 6px;line-height:1.15}
+.boas h2 em{color:var(--destaque)}
+.boas p{color:var(--suave);margin:0}
+.sugestoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.sugestoes button{border:1px solid var(--linha);background:var(--cartao);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--suave)}
+.sugestoes button:hover{color:var(--texto);border-color:var(--destaque)}
+
+.msg{margin:22px 0}
+.msg.user{display:flex;flex-direction:column;align-items:flex-end}
+.msg.user .balao{background:var(--balao);border-radius:18px 18px 4px 18px;padding:10px 16px;max-width:85%;white-space:pre-wrap;word-wrap:break-word}
+.anexos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;justify-content:flex-end}
+.anexo{display:flex;align-items:center;gap:6px;border:1px solid var(--linha);background:var(--cartao);border-radius:10px;padding:5px 9px;font-size:13px;max-width:240px}
+.anexo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anexo img{width:42px;height:42px;object-fit:cover;border-radius:6px}
+.anexo button{border:0;background:none;color:var(--suave);padding:0 2px}
+.msg.assistant .corpo{font-family:var(--serif);font-size:16.5px;line-height:1.7}
+.corpo>*:first-child{margin-top:0}
+.corpo p{margin:.6em 0}
+.corpo h1,.corpo h2,.corpo h3{font-family:var(--serif);font-weight:600;line-height:1.3;margin:1.2em 0 .5em}
+.corpo h1{font-size:1.45em}.corpo h2{font-size:1.25em}.corpo h3{font-size:1.1em}
+.corpo ul,.corpo ol{padding-left:1.4em}
+.corpo li{margin:.2em 0}
+.corpo code{font-family:var(--mono);font-size:.85em;background:var(--balao);padding:.1em .35em;border-radius:5px}
+.corpo pre{position:relative;background:var(--cartao);border:1px solid var(--linha);border-radius:10px;padding:0;overflow:hidden;font-size:13.5px}
+.corpo pre code{display:block;padding:14px 16px;overflow:auto;background:none;font-size:13px;line-height:1.55}
+.corpo pre .copiar-cod{position:absolute;top:6px;right:6px;font-family:var(--sans);font-size:12px;border:1px solid var(--linha);background:var(--cartao);border-radius:6px;padding:2px 8px;color:var(--suave);opacity:0;transition:opacity .15s}
+.corpo pre:hover .copiar-cod{opacity:1}
+.corpo table{border-collapse:collapse;font-family:var(--sans);font-size:14px;display:block;overflow:auto;max-width:100%}
+.corpo th,.corpo td{border:1px solid var(--linha);padding:6px 10px;text-align:left}
+.corpo th{background:var(--lateral)}
+.corpo blockquote{border-left:3px solid var(--linha);margin:.8em 0;padding:0 1em;color:var(--suave)}
+.corpo a{word-break:break-word}
+.pensando{font-family:var(--sans);font-size:13px;color:var(--suave);margin-bottom:8px}
+.pensando summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;user-select:none}
+.pensando summary::-webkit-details-marker{display:none}
+.pensando summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.pensando[open] summary::before{transform:rotate(45deg)}
+.pensando .txt{white-space:pre-wrap;border-left:2px solid var(--linha);padding-left:12px;margin-top:8px;max-height:320px;overflow:auto}
+.acoes-msg{display:flex;gap:4px;margin-top:6px;align-items:center;font-size:12px;color:var(--suave)}
+.acoes-msg .icone{padding:5px}
+.acoes-msg .icone svg{width:15px;height:15px}
+.erro-msg{font-family:var(--sans);font-size:14px;color:var(--perigo);border:1px solid var(--linha);border-radius:10px;padding:10px 12px;background:var(--cartao)}
+.aviso-msg{font-family:var(--sans);font-size:13px;color:var(--suave);font-style:italic}
+.cursor::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--destaque);margin-left:4px;animation:pulsa 1s infinite;vertical-align:middle}
+@keyframes pulsa{0%,100%{opacity:.25}50%{opacity:1}}
+
+.compositor{padding:0 16px 16px}
+.caixa{max-width:760px;margin:0 auto;background:var(--cartao);border:1px solid var(--linha);border-radius:18px;box-shadow:var(--sombra);padding:10px 10px 8px 14px}
+.caixa.arrastando{border-color:var(--destaque);border-style:dashed}
+.caixa .anexos{justify-content:flex-start;margin:2px 0 6px}
+#entrada{width:100%;border:0;outline:none;resize:none;background:none;max-height:240px;min-height:26px;padding:4px 0;font-size:15.5px;line-height:1.5}
+.linha-acoes{display:flex;align-items:center;gap:6px;margin-top:4px}
+.linha-acoes .esp{flex:1}
+#modelo{border:0;background:none;color:var(--suave);font-size:13px;padding:6px 4px;border-radius:8px;cursor:pointer;max-width:160px}
+#modelo:hover{background:var(--lateral);color:var(--texto)}
+#enviar{width:34px;height:34px;border-radius:10px;border:0;background:var(--destaque);color:#fff;display:grid;place-items:center}
+#enviar:disabled{opacity:.4;cursor:default}
+#enviar svg{width:16px;height:16px}
+.rodape-dica{max-width:760px;margin:6px auto 0;text-align:center;font-size:12px;color:var(--suave)}
+.faixa{max-width:760px;margin:0 auto 10px;background:var(--cartao);border:1px solid var(--destaque);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;align-items:center;gap:10px}
+.faixa span{flex:1}
+
+/* modais */
+.fundo-modal{position:fixed;inset:0;background:rgba(20,18,15,.45);display:grid;place-items:center;padding:16px;z-index:50}
+.modal{background:var(--fundo);border:1px solid var(--linha);border-radius:16px;box-shadow:var(--sombra);width:100%;max-width:560px;max-height:90vh;overflow:auto;padding:22px}
+.modal.largo{max-width:880px}
+.modal h3{font-family:var(--serif);font-weight:500;font-size:24px;margin:0 0 4px}
+.modal .cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.secao{border:1px solid var(--linha);background:var(--cartao);border-radius:12px;padding:14px 16px;margin-top:14px}
+.secao h4{margin:0 0 4px;font-size:15px;font-weight:600}
+.linha-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.linha-form>div{flex:1;min-width:150px}
+.numeros{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.numeros div{flex:1;min-width:110px;background:var(--lateral);border-radius:10px;padding:10px 12px}
+.numeros b{display:block;font-size:20px;font-weight:600}
+.numeros small{color:var(--suave);font-size:12px}
+.tabela{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tabela th{font-size:12px;color:var(--suave);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--linha)}
+.tabela td{padding:9px 8px;border-bottom:1px solid var(--linha);vertical-align:middle}
+.tabela td .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.etq{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:var(--lateral);color:var(--suave)}
+.etq.ok{color:var(--ok)}.etq.alerta{color:var(--destaque)}
+.codigo-box{font-family:var(--mono);font-size:22px;letter-spacing:2px;background:var(--lateral);border-radius:10px;padding:12px;text-align:center;margin:10px 0}
+.mensagem-pronta{white-space:pre-wrap;font-size:14px;background:var(--lateral);border-radius:10px;padding:12px;margin-top:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--texto);color:var(--fundo);padding:9px 16px;border-radius:10px;font-size:14px;z-index:60;box-shadow:var(--sombra)}
+.menu-pop{position:fixed;z-index:55;background:var(--cartao);border:1px solid var(--linha);border-radius:10px;box-shadow:var(--sombra);padding:4px;min-width:150px}
+.menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font-size:14px}
+.menu-pop button:hover{background:var(--lateral)}
+.menu-pop button.perigo{color:var(--perigo)}
+
+@media (max-width: 820px){
+  #lateral{position:fixed;inset:0 auto 0 0;z-index:40;transform:translateX(-100%);box-shadow:var(--sombra)}
+  #lateral.aberta{transform:none}
+  #abrir-lateral{display:grid}
+  #mensagens{padding:8px 16px 30px}
+  .boas h2{font-size:30px}
+  .compositor{padding:0 10px 10px}
+  .tabela .some{display:none}
+  .msg.user .balao{max-width:92%}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="tela-login" class="oculto">
+  <div class="caixa-login">
+    <div class="marca"><i><svg viewBox="0 0 32 32"><path d="M9 16a7 7 0 0 1 12-4.9M23 16a7 7 0 0 1-12 4.9" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></i>Chat COEP</div>
+    <h1>Converse com o <em>Claude</em>.</h1>
+    <p class="sub">Acesso da equipe. Cada perfil usa a própria chave de API.</p>
+    <div class="abas"><button id="aba-entrar" class="ativa" type="button">Entrar</button><button id="aba-primeiro" type="button">Primeiro acesso</button></div>
+    <form id="form-entrar" autocomplete="on">
+      <label for="l-login">Usuário</label><input class="campo" id="l-login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="l-senha">Senha</label><input class="campo" id="l-senha" type="password" autocomplete="current-password" required>
+      <button class="btn largo" type="submit">Entrar</button>
+    </form>
+    <form id="form-primeiro" class="oculto" autocomplete="off">
+      <label for="p-login">Usuário</label><input class="campo" id="p-login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="p-codigo">Código de acesso</label><input class="campo" id="p-codigo" placeholder="XXXXX-XXXXX" autocapitalize="characters" spellcheck="false" required>
+      <label for="p-senha">Crie sua senha (mínimo 8 caracteres)</label><input class="campo" id="p-senha" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="p-senha2">Repita a senha</label><input class="campo" id="p-senha2" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="btn largo" type="submit">Criar senha e entrar</button>
+      <p class="dica">O código vale uma vez e é enviado pelo administrador. Esqueceu a senha? Peça um código novo.</p>
+    </form>
+    <div class="aviso-erro" id="erro-login"></div>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="oculto">
+  <aside id="lateral">
+    <div class="lat-topo">
+      <div class="marca" style="font-size:18px"><i><svg viewBox="0 0 32 32"><path d="M9 16a7 7 0 0 1 12-4.9M23 16a7 7 0 0 1-12 4.9" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></i>Chat COEP</div>
+      <button class="icone" id="fechar-lateral" title="Fechar" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <button class="nova" id="btn-nova"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
+    <div class="busca"><input id="busca" placeholder="Buscar conversas" aria-label="Buscar conversas"></div>
+    <nav id="lista"></nav>
+    <div class="lat-pe">
+      <div class="avatar" id="avatar">?</div>
+      <div class="nome" id="nome-usuario"></div>
+      <button class="icone oculto" id="btn-admin" title="Perfis da equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></button>
+      <button class="icone" id="btn-config" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </aside>
+
+  <main id="principal">
+    <div class="topo">
+      <button class="icone" id="abrir-lateral" title="Conversas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="titulo" id="titulo-conversa"></div>
+      <button class="icone" id="btn-tema" title="Tema claro/escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    </div>
+    <div id="rolagem">
+      <div id="boas" class="boas">
+        <h2 id="saudacao">Olá</h2>
+        <p>Como posso ajudar hoje?</p>
+        <div class="sugestoes">
+          <button data-s="Resuma este PDF em tópicos curtos e aponte prazos e valores.">Resumir um PDF</button>
+          <button data-s="Escreva um e-mail formal e curto para ">Escrever um e-mail</button>
+          <button data-s="Monte uma fórmula de Excel que ">Fórmula de Excel</button>
+          <button data-s="Explique de forma simples: ">Explicar um assunto</button>
+        </div>
+      </div>
+      <div id="mensagens"></div>
+    </div>
+    <div class="compositor">
+      <div id="faixa-chave" class="faixa oculto"><span>Seu perfil ainda não tem chave de API da Anthropic.</span><button class="btn pequeno" id="faixa-config">Colocar chave</button></div>
+      <div class="caixa" id="caixa">
+        <div class="anexos" id="anexos-pend"></div>
+        <textarea id="entrada" rows="1" placeholder="Escreva sua mensagem..." aria-label="Mensagem"></textarea>
+        <div class="linha-acoes">
+          <button class="icone" id="btn-anexar" title="Anexar imagem, PDF ou texto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+          <input type="file" id="arquivo" multiple accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.csv,.md,.json,.xml,.log,.sql,.py,.js,.ts,.html,.css" class="oculto">
+          <div class="esp"></div>
+          <select id="modelo" title="Modelo"></select>
+          <button id="enviar" title="Enviar (Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="rodape-dica">O Claude pode errar. Confira informações importantes.</div>
+    </div>
+  </main>
+</div>
+
+<template id="ic-copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></template>
+<template id="ic-parar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></template>
+<template id="ic-enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></template>
+
+<script>
+"use strict";
+const API = "https://uabpevnjfcwidbjscowq.supabase.co/functions/v1/coep-chat";
+const LINK = "https://lgrsv.github.io/coep-chat/";
+const $ = (s, el = document) => el.querySelector(s);
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ERROS = {
+  credenciais: "Usuário ou senha incorretos.", convite: "Usuário ou código inválido (ou código vencido).", bloqueado: "Muitas tentativas. Espere 10 minutos.",
+  senha_fraca: "A senha precisa ter pelo menos 8 caracteres.", senha_atual: "Senha atual incorreta.", sessao: "Sua sessão terminou. Entre de novo.",
+  sem_chave: "Seu perfil ainda não tem chave de API. Coloque a chave nas configurações.", chave_formato: "Essa não parece uma chave da Anthropic (começa com sk-ant-).",
+  chave_invalida: "A Anthropic não aceitou essa chave.", chave_nao_testada: "Não consegui testar a chave agora. Tente de novo.",
+  anexo_grande: "Anexos grandes demais (limite de cerca de 7 MB por mensagem).", anexo_tipo: "Tipo de arquivo não aceito.", texto_grande: "Mensagem longa demais.",
+  login_formato: "Usuário: 3 a 32 caracteres, só letras minúsculas, números, ponto, hífen ou sublinhado.", login_existe: "Esse usuário já existe.", nome: "Informe o nome.",
+  proibido: "Só o administrador pode fazer isso.", indisponivel: "Serviço indisponível. Tente de novo.", interno: "Erro no servidor. Tente de novo.",
+};
+const msgErro = (c) => ERROS[c] || "Algo deu errado (" + c + ").";
+
+let token = ls.get("coep_token");
+let eu = null, modelos = [], conversas = [], atual = null, enviando = null, pendentes = [];
+
+// ---------- tema ----------
+function aplicarTema() {
+  const t = ls.get("coep_tema");
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const escuro = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  $("#hl-claro").disabled = escuro; $("#hl-escuro").disabled = !escuro;
+}
+aplicarTema();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", aplicarTema);
+$("#btn-tema").onclick = () => {
+  const escuro = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  ls.set("coep_tema", escuro ? "light" : "dark"); aplicarTema();
+};
+
+// ---------- API ----------
+async function api(acao, dados = {}) {
+  const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify({ acao, ...dados }) });
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok || !j || !j.ok) {
+    const c = j?.erro || "rede";
+    if (c === "sessao") sair(true);
+    throw Object.assign(new Error(c), { codigo: c });
+  }
+  return j;
+}
+function toast(t) {
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+async function copiar(t) { try { await navigator.clipboard.writeText(t); toast("Copiado"); } catch { toast("Não consegui copiar"); } }
+
+// ---------- login ----------
+function mostrarLogin() { $("#app").classList.add("oculto"); $("#tela-login").classList.remove("oculto"); }
+$("#aba-entrar").onclick = () => { $("#aba-entrar").classList.add("ativa"); $("#aba-primeiro").classList.remove("ativa"); $("#form-entrar").classList.remove("oculto"); $("#form-primeiro").classList.add("oculto"); $("#erro-login").textContent = ""; };
+$("#aba-primeiro").onclick = () => { $("#aba-primeiro").classList.add("ativa"); $("#aba-entrar").classList.remove("ativa"); $("#form-primeiro").classList.remove("oculto"); $("#form-entrar").classList.add("oculto"); $("#erro-login").textContent = ""; };
+$("#form-entrar").onsubmit = async (e) => {
+  e.preventDefault(); const b = e.submitter; b.disabled = true; $("#erro-login").textContent = "";
+  try { const j = await api("entrar", { login: $("#l-login").value.trim().toLowerCase(), senha: $("#l-senha").value }); token = j.token; ls.set("coep_token", token); $("#l-senha").value = ""; await iniciar(); }
+  catch (x) { $("#erro-login").textContent = msgErro(x.codigo); } finally { b.disabled = false; }
+};
+$("#form-primeiro").onsubmit = async (e) => {
+  e.preventDefault(); $("#erro-login").textContent = "";
+  if ($("#p-senha").value !== $("#p-senha2").value) { $("#erro-login").textContent = "As senhas não são iguais."; return; }
+  const b = e.submitter; b.disabled = true;
+  try { const j = await api("primeiro_acesso", { login: $("#p-login").value.trim().toLowerCase(), codigo: $("#p-codigo").value.trim().toUpperCase(), senha: $("#p-senha").value }); token = j.token; ls.set("coep_token", token); $("#p-senha").value = $("#p-senha2").value = ""; await iniciar(); }
+  catch (x) { $("#erro-login").textContent = msgErro(x.codigo); } finally { b.disabled = false; }
+};
+async function sair(silencioso) {
+  if (!silencioso && token) { try { await api("sair"); } catch {} }
+  token = null; ls.set("coep_token", null); eu = null; atual = null; mostrarLogin();
+}
+
+// ---------- início ----------
+async function iniciar() {
+  const j = await api("eu");
+  eu = j.perfil; eu.uso = j.uso; modelos = j.modelos;
+  $("#tela-login").classList.add("oculto"); $("#app").classList.remove("oculto");
+  $("#nome-usuario").textContent = eu.nome;
+  $("#avatar").textContent = eu.nome.trim().charAt(0).toUpperCase() || "?";
+  $("#btn-admin").classList.toggle("oculto", !eu.admin);
+  const salvo = ls.get("coep_modelo");
+  $("#modelo").innerHTML = modelos.map((m) => `<option value="${m.id}">${esc(m.nome.replace("Claude ", ""))}</option>`).join("");
+  $("#modelo").value = modelos.some((m) => m.id === salvo) ? salvo : j.padrao;
+  $("#faixa-chave").classList.toggle("oculto", eu.tem_chave);
+  saudar(); novaConversa(); await carregarLista();
+  $("#entrada").focus();
+}
+function saudar() {
+  const h = new Date().getHours(), p = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  $("#saudacao").innerHTML = `${p}, <em>${esc(eu.nome.split(" ")[0])}</em>`;
+}
+$("#modelo").onchange = () => ls.set("coep_modelo", $("#modelo").value);
+
+// ---------- lista de conversas ----------
+async function carregarLista() {
+  try { conversas = (await api("conversas")).conversas; } catch { conversas = []; }
+  desenharLista();
+}
+function desenharLista() {
+  const f = $("#busca").value.trim().toLowerCase();
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const grupos = [["Hoje", []], ["Últimos 7 dias", []], ["Últimos 30 dias", []], ["Mais antigas", []]];
+  for (const c of conversas) {
+    if (f && !c.titulo.toLowerCase().includes(f)) continue;
+    const d = (hoje - new Date(c.atualizada_em)) / 86400000;
+    grupos[d <= 0 ? 0 : d < 7 ? 1 : d < 30 ? 2 : 3][1].push(c);
+  }
+  $("#lista").innerHTML = grupos.filter((g) => g[1].length).map(([n, cs]) => `<div class="grupo">${n}</div>` +
+    cs.map((c) => `<div class="item${atual?.id === c.id ? " atual" : ""}" data-id="${c.id}"><span>${esc(c.titulo)}</span><button class="menu" data-menu="${c.id}" title="Opções">&#8943;</button></div>`).join("")).join("")
+    || `<div class="grupo">${f ? "Nada encontrado" : "Nenhuma conversa ainda"}</div>`;
+}
+$("#busca").oninput = desenharLista;
+$("#lista").onclick = (e) => {
+  const m = e.target.closest("[data-menu]");
+  if (m) { e.stopPropagation(); menuConversa(m.dataset.menu, m); return; }
+  const it = e.target.closest(".item"); if (it) abrirConversa(it.dataset.id);
+};
+function menuConversa(id, alvo) {
+  fecharMenu();
+  const r = alvo.getBoundingClientRect(), d = document.createElement("div");
+  d.className = "menu-pop"; d.style.top = Math.min(r.bottom + 4, innerHeight - 100) + "px"; d.style.left = Math.max(8, r.right - 160) + "px";
+  d.innerHTML = `<button data-a="ren">Renomear</button><button data-a="apg" class="perigo">Apagar</button>`;
+  d.onclick = async (e) => {
+    const a = e.target.dataset.a; fecharMenu(); const c = conversas.find((x) => x.id === id); if (!c) return;
+    if (a === "ren") { const t = prompt("Novo nome da conversa:", c.titulo); if (t && t.trim()) { await api("renomear", { id, titulo: t }); c.titulo = t.trim(); desenharLista(); if (atual?.id === id) $("#titulo-conversa").textContent = c.titulo; } }
+    if (a === "apg" && confirm(`Apagar a conversa "${c.titulo}"? Não dá para desfazer.`)) { await api("apagar", { id }); conversas = conversas.filter((x) => x.id !== id); if (atual?.id === id) novaConversa(); desenharLista(); }
+  };
+  document.body.appendChild(d); setTimeout(() => document.addEventListener("click", fecharMenu, { once: true }), 0);
+}
+function fecharMenu() { document.querySelectorAll(".menu-pop").forEach((m) => m.remove()); }
+
+// ---------- conversa ----------
+function novaConversa() {
+  if (enviando) return;
+  atual = null; $("#mensagens").innerHTML = ""; $("#boas").classList.remove("oculto"); $("#titulo-conversa").textContent = "";
+  desenharLista(); fecharLateral(); $("#entrada").focus();
+}
+$("#btn-nova").onclick = novaConversa;
+async function abrirConversa(id) {
+  if (enviando) { toast("Espere a resposta terminar"); return; }
+  fecharLateral();
+  try {
+    const j = await api("conversa", { id });
+    atual = j.conversa; $("#titulo-conversa").textContent = atual.titulo;
+    if (modelos.some((m) => m.id === atual.modelo)) $("#modelo").value = atual.modelo;
+    $("#boas").classList.add("oculto"); $("#mensagens").innerHTML = "";
+    for (const m of j.mensagens) m.papel === "user" ? addUsuario(m.texto, m.anexos) : addAssistente(m);
+    desenharLista(); rolar(true);
+  } catch (x) { toast(msgErro(x.codigo)); }
+}
+
+marked.setOptions({ gfm: true, breaks: false });
+function render(md) {
+  const html = DOMPurify.sanitize(marked.parse(md || ""), { ADD_ATTR: ["target"] });
+  const t = document.createElement("div"); t.innerHTML = html;
+  t.querySelectorAll("a").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+  t.querySelectorAll("pre code").forEach((c) => { try { hljs.highlightElement(c); } catch {} });
+  t.querySelectorAll("pre").forEach((p) => { const b = document.createElement("button"); b.className = "copiar-cod"; b.textContent = "Copiar"; b.dataset.copiar = "1"; p.appendChild(b); });
+  return t.innerHTML;
+}
+$("#mensagens").addEventListener("click", (e) => {
+  const b = e.target.closest(".copiar-cod"); if (b) copiar(b.parentElement.querySelector("code")?.innerText || "");
+  const c = e.target.closest("[data-copiar-msg]"); if (c) copiar(c.closest(".msg").dataset.md || "");
+});
+
+function chipAnexo(a, remover) {
+  const img = a.tipo?.startsWith("image/") && a.dados ? `<img src="data:${a.tipo};base64,${a.dados}" alt="">` : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`;
+  return `<div class="anexo">${img}<span>${esc(a.nome)}</span>${remover != null ? `<button data-rem="${remover}" title="Remover">&times;</button>` : ""}</div>`;
+}
+function addUsuario(texto, anexos = []) {
+  const d = document.createElement("div"); d.className = "msg user";
+  d.innerHTML = (anexos.length ? `<div class="anexos">${anexos.map((a) => chipAnexo(a)).join("")}</div>` : "") + (texto ? `<div class="balao">${esc(texto)}</div>` : "");
+  $("#mensagens").appendChild(d); return d;
+}
+function addAssistente(m = {}) {
+  const d = document.createElement("div"); d.className = "msg assistant";
+  d.innerHTML = `<details class="pensando oculto"><summary>Pensamento</summary><div class="txt"></div></details><div class="corpo"></div><div class="extra"></div>
+    <div class="acoes-msg"><button class="icone" data-copiar-msg title="Copiar resposta">${$("#ic-copiar").innerHTML}</button><span class="info"></span></div>`;
+  $("#mensagens").appendChild(d);
+  if (m.pensamento) { $(".pensando", d).classList.remove("oculto"); $(".pensando .txt", d).textContent = m.pensamento; }
+  if (m.texto != null) definirTexto(d, m.texto);
+  if (m.status === "erro" && !m.texto) $(".extra", d).innerHTML = `<div class="erro-msg">Esta resposta falhou.</div>`;
+  if (m.status === "andamento" && !m.texto) $(".extra", d).innerHTML = `<div class="aviso-msg">Resposta interrompida.</div>`;
+  if (m.status === "cortada") $(".extra", d).innerHTML = `<div class="aviso-msg">Resposta cortada no limite de tamanho. Peça "continue".</div>`;
+  if (m.modelo) $(".info", d).textContent = (modelos.find((x) => x.id === m.modelo)?.nome || m.modelo).replace("Claude ", "");
+  return d;
+}
+function definirTexto(d, md) { d.dataset.md = md; $(".corpo", d).innerHTML = render(md); }
+function rolar(forcar) {
+  const r = $("#rolagem");
+  if (forcar || r.scrollHeight - r.scrollTop - r.clientHeight < 160) r.scrollTop = r.scrollHeight;
+}
+
+// ---------- anexos ----------
+const TEXTO_EXT = /\.(txt|csv|md|json|xml|log|sql|py|js|ts|html|css)$/i;
+function lerArquivo(f) {
+  return new Promise((ok, falha) => {
+    let tipo = f.type;
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(tipo) && tipo !== "application/pdf") {
+      if (TEXTO_EXT.test(f.name) || tipo.startsWith("text/")) tipo = "text/plain"; else return falha(new Error("tipo"));
+    }
+    const r = new FileReader();
+    r.onload = () => ok({ nome: f.name, tipo, dados: String(r.result).split(",")[1] || "" });
+    r.onerror = () => falha(r.error);
+    if (tipo === "text/plain") {
+      const t = new FileReader();
+      t.onload = () => ok({ nome: f.name, tipo, dados: btoa(unescape(encodeURIComponent(String(t.result)))) });
+      t.onerror = () => falha(t.error); t.readAsText(f);
+    } else r.readAsDataURL(f);
+  });
+}
+async function anexar(arquivos) {
+  for (const f of arquivos) {
+    if (f.size > 7.5e6) { toast(`${f.name}: grande demais (limite 7 MB)`); continue; }
+    try { pendentes.push(await lerArquivo(f)); }
+    catch { toast(`${f.name}: tipo não aceito (use imagem, PDF ou texto)`); }
+  }
+  desenharPendentes();
+}
+function desenharPendentes() {
+  $("#anexos-pend").innerHTML = pendentes.map((a, i) => chipAnexo(a, i)).join("");
+  atualizarBotao();
+}
+$("#anexos-pend").onclick = (e) => { const b = e.target.closest("[data-rem]"); if (b) { pendentes.splice(+b.dataset.rem, 1); desenharPendentes(); } };
+$("#btn-anexar").onclick = () => $("#arquivo").click();
+$("#arquivo").onchange = (e) => { anexar([...e.target.files]); e.target.value = ""; };
+const caixa = $("#caixa");
+caixa.addEventListener("dragover", (e) => { e.preventDefault(); caixa.classList.add("arrastando"); });
+caixa.addEventListener("dragleave", () => caixa.classList.remove("arrastando"));
+caixa.addEventListener("drop", (e) => { e.preventDefault(); caixa.classList.remove("arrastando"); anexar([...e.dataTransfer.files]); });
+$("#entrada").addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); anexar(fs); } });
+
+// ---------- compositor ----------
+const entrada = $("#entrada");
+function ajustar() { entrada.style.height = "auto"; entrada.style.height = Math.min(entrada.scrollHeight, 240) + "px"; atualizarBotao(); }
+function atualizarBotao() {
+  const b = $("#enviar");
+  if (enviando) { b.disabled = false; b.innerHTML = $("#ic-parar").innerHTML; b.title = "Parar"; return; }
+  b.innerHTML = $("#ic-enviar").innerHTML; b.title = "Enviar (Enter)";
+  b.disabled = !entrada.value.trim() && !pendentes.length;
+}
+entrada.addEventListener("input", ajustar);
+entrada.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); if (!enviando) enviar(); }
+});
+$("#enviar").onclick = () => enviando ? enviando.abort() : enviar();
+document.querySelectorAll(".sugestoes button").forEach((b) => b.onclick = () => { entrada.value = b.dataset.s; ajustar(); entrada.focus(); entrada.setSelectionRange(entrada.value.length, entrada.value.length); });
+
+async function enviar() {
+  const texto = entrada.value.trim(); const anexos = pendentes.slice();
+  if (!texto && !anexos.length) return;
+  if (!eu.tem_chave) { abrirConfig(); toast("Coloque sua chave de API primeiro"); return; }
+  $("#boas").classList.add("oculto");
+  addUsuario(texto, anexos);
+  entrada.value = ""; pendentes = []; desenharPendentes(); ajustar();
+  const d = addAssistente(); $(".corpo", d).innerHTML = `<span class="cursor"></span>`; rolar(true);
+  const ctrl = new AbortController(); enviando = ctrl; atualizarBotao();
+  let md = "", pens = "", agendado = false, terminou = false;
+  const pintar = () => {
+    agendado = false; if (terminou) return;
+    definirTexto(d, md);
+    const c = $(".corpo", d); (c.lastElementChild || c).insertAdjacentHTML("beforeend", `<span class="cursor"></span>`);
+    $(".pensando .txt", d).textContent = pens; rolar();
+  };
+  const agendar = () => { if (!agendado) { agendado = true; requestAnimationFrame(pintar); } };
+  try {
+    const r = await fetch(API, { method: "POST", signal: ctrl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + token },
+      body: JSON.stringify({ acao: "enviar", texto, anexos, modelo: $("#modelo").value, conversa_id: atual?.id || null }) });
+    if (!r.ok) { let j = null; try { j = await r.json(); } catch {} if (j?.erro === "sessao") sair(true); throw Object.assign(new Error(j?.erro || "rede"), { codigo: j?.erro || "rede" }); }
+    const leitor = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await leitor.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) {
+        const linha = buf.slice(0, i); buf = buf.slice(i + 1); if (!linha.trim()) continue;
+        const ev = JSON.parse(linha);
+        if (ev.t === "inicio") {
+          if (!atual) { atual = { id: ev.conversa_id, titulo: ev.titulo, modelo: ev.modelo }; conversas.unshift({ ...atual, atualizada_em: new Date().toISOString() }); $("#titulo-conversa").textContent = ev.titulo; desenharLista(); }
+        } else if (ev.t === "texto") { md += ev.d; agendar(); }
+        else if (ev.t === "pensar") { pens += ev.d; $(".pensando", d).classList.remove("oculto"); agendar(); }
+        else if (ev.t === "aviso") { $(".extra", d).innerHTML = `<div class="aviso-msg">${esc(ev.d)}</div>`; }
+        else if (ev.t === "erro") { $(".extra", d).innerHTML = `<div class="erro-msg">${esc(ev.d)}</div>`; }
+        else if (ev.t === "fim") {
+          $(".info", d).textContent = `${(modelos.find((x) => x.id === ev.modelo)?.nome || ev.modelo).replace("Claude ", "")} · ${ev.tokens_in + ev.tokens_out} tokens · US$ ${ev.usd.toFixed(4)}`;
+          if (ev.status === "cortada") $(".extra", d).innerHTML = `<div class="aviso-msg">Resposta cortada no limite de tamanho. Peça "continue".</div>`;
+          if (eu.uso) { eu.uso.mensagens++; eu.uso.tokens_in += ev.tokens_in; eu.uso.tokens_out += ev.tokens_out; eu.uso.usd += ev.usd; }
+        }
+      }
+    }
+  } catch (x) {
+    if (x.name === "AbortError") $(".extra", d).innerHTML = `<div class="aviso-msg">Você parou a resposta.</div>`;
+    else $(".extra", d).innerHTML = `<div class="erro-msg">${esc(x.codigo === "rede" ? "Sem conexão com o servidor. Tente de novo." : msgErro(x.codigo || x.message))}</div>`;
+  } finally {
+    terminou = true; enviando = null; definirTexto(d, md); $(".pensando .txt", d).textContent = pens; atualizarBotao(); rolar();
+    const c = conversas.find((x) => x.id === atual?.id); if (c) { c.atualizada_em = new Date().toISOString(); conversas.sort((a, b) => b.atualizada_em.localeCompare(a.atualizada_em)); desenharLista(); }
+  }
+}
+
+// ---------- lateral (celular) ----------
+function fecharLateral() { $("#lateral").classList.remove("aberta"); $("#fechar-lateral").style.display = "none"; }
+$("#abrir-lateral").onclick = () => { $("#lateral").classList.add("aberta"); $("#fechar-lateral").style.display = "grid"; };
+$("#fechar-lateral").onclick = fecharLateral;
+
+// ---------- modais ----------
+function modal(html, largo) {
+  const f = document.createElement("div"); f.className = "fundo-modal";
+  f.innerHTML = `<div class="modal${largo ? " largo" : ""}" role="dialog" aria-modal="true">${html}</div>`;
+  f.addEventListener("mousedown", (e) => { if (e.target === f) f.remove(); });
+  f.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) f.remove(); });
+  document.body.appendChild(f); return f;
+}
+const FECHAR = `<button class="icone" data-fechar title="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+const usd = (v) => "US$ " + (v || 0).toFixed(2);
+const tk = (v) => (v || 0) >= 1e6 ? ((v / 1e6).toFixed(1) + " mi") : (v || 0) >= 1e3 ? Math.round(v / 1e3) + " mil" : String(v || 0);
+
+function abrirConfig() {
+  const m = modal(`<div class="cab"><div><h3>Configurações</h3><div class="dica">${esc(eu.nome)} · ${esc(eu.login)}</div></div>${FECHAR}</div>
+    <div class="secao"><h4>Uso neste mês</h4><div class="dica">Estimativa pelos preços oficiais; a cobrança real fica no console da Anthropic.</div>
+      <div class="numeros"><div><b>${eu.uso?.mensagens || 0}</b><small>respostas</small></div><div><b>${tk((eu.uso?.tokens_in || 0) + (eu.uso?.tokens_out || 0))}</b><small>tokens</small></div><div><b>${usd(eu.uso?.usd)}</b><small>custo estimado</small></div></div></div>
+    <div class="secao"><h4>Chave de API da Anthropic</h4>
+      <div class="dica">${eu.tem_chave ? `Chave cadastrada, termina em <b>${esc(eu.chave_fim)}</b>. Para trocar, cole a nova abaixo.` : "Nenhuma chave cadastrada. Crie uma em console.anthropic.com, em API Keys."}</div>
+      <form class="linha-form" id="f-chave" style="margin-top:8px"><div><input class="campo" id="c-chave" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" required></div><button class="btn" type="submit">Salvar chave</button></form>
+      <div class="dica" style="margin-top:6px">A chave fica cifrada no servidor e nunca volta para o navegador.</div><div class="aviso-erro" id="e-chave"></div></div>
+    <div class="secao"><h4>Trocar senha</h4>
+      <form class="linha-form" id="f-senha"><div><label>Senha atual</label><input class="campo" id="s-atual" type="password" autocomplete="current-password" required></div><div><label>Nova senha</label><input class="campo" id="s-nova" type="password" autocomplete="new-password" minlength="8" required></div><button class="btn fantasma" type="submit">Trocar</button></form>
+      <div class="aviso-erro" id="e-senha"></div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn perigo" id="btn-sair">Sair</button></div>`);
+  $("#f-chave", m).onsubmit = async (e) => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; b.textContent = "Testando..."; $("#e-chave", m).textContent = "";
+    try { const c = $("#c-chave", m).value.trim(); await api("minha_chave", { chave: c }); eu.tem_chave = true; eu.chave_fim = c.slice(-4); $("#faixa-chave").classList.add("oculto"); toast("Chave salva e testada"); m.remove(); }
+    catch (x) { $("#e-chave", m).textContent = msgErro(x.codigo); } finally { b.disabled = false; b.textContent = "Salvar chave"; }
+  };
+  $("#f-senha", m).onsubmit = async (e) => {
+    e.preventDefault(); $("#e-senha", m).textContent = "";
+    try { await api("trocar_senha", { atual: $("#s-atual", m).value, nova: $("#s-nova", m).value }); toast("Senha trocada"); m.remove(); }
+    catch (x) { $("#e-senha", m).textContent = msgErro(x.codigo); }
+  };
+  $("#btn-sair", m).onclick = () => { m.remove(); sair(); };
+}
+$("#btn-config").onclick = abrirConfig;
+$("#faixa-config").onclick = abrirConfig;
+
+// ---------- administração ----------
+function textoConvite(nome, login, codigo) {
+  return `Oi, ${nome.split(" ")[0]}! Seu acesso ao Chat COEP:\n\nlink: ${LINK}\nusuário: ${login}\ncódigo de primeiro acesso: ${codigo}\n\nEntre em "Primeiro acesso", digite o usuário e o código e crie sua senha. O código vale uma vez, por 7 dias.`;
+}
+function mostrarCodigo(nome, login, codigo) {
+  const t = textoConvite(nome, login, codigo);
+  const m = modal(`<div class="cab"><div><h3>Código de acesso</h3><div class="dica">${esc(nome)} · ${esc(login)}</div></div>${FECHAR}</div>
+    <div class="codigo-box">${esc(codigo)}</div><div class="dica">Aparece só agora. Mande para a pessoa:</div>
+    <div class="mensagem-pronta">${esc(t)}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cp">Copiar mensagem</button></div>`);
+  $("#cp", m).onclick = () => copiar(t);
+}
+async function abrirAdmin() {
+  const m = modal(`<div class="cab"><div><h3>Perfis da equipe</h3><div class="dica">Cada perfil usa a própria chave. Uso do mês estimado pelos preços oficiais.</div></div>${FECHAR}</div>
+    <div class="secao"><h4>Novo perfil</h4>
+      <form class="linha-form" id="f-novo"><div><label>Nome</label><input class="campo" id="n-nome" required maxlength="80"></div><div><label>Usuário</label><input class="campo" id="n-login" required placeholder="ex.: maria.silva" autocapitalize="none" spellcheck="false"></div>
+      <div style="flex-basis:100%"><label>Chave de API (opcional: a pessoa pode colocar depois)</label><input class="campo" id="n-chave" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"></div>
+      <button class="btn" type="submit">Criar perfil</button></form><div class="aviso-erro" id="e-novo"></div></div>
+    <div class="secao"><h4>Perfis</h4><div id="tab-perfis" class="dica">Carregando...</div></div>`, true);
+  const carregar = async () => {
+    try {
+      const { usuarios } = await api("admin_listar");
+      const tot = usuarios.reduce((s, u) => s + (u.uso?.usd || 0), 0);
+      $("#tab-perfis", m).innerHTML = `<table class="tabela"><thead><tr><th>Nome</th><th class="some">Usuário</th><th>Chave</th><th>Uso no mês</th><th></th></tr></thead><tbody>${usuarios.map((u) => `
+        <tr style="${u.ativo ? "" : "opacity:.5"}"><td>${esc(u.nome)}${u.admin ? ' <span class="etq">admin</span>' : ""}<br>${!u.ativo ? '<span class="etq">desativado</span>' : u.tem_senha ? '<span class="etq ok">ativo</span>' : '<span class="etq alerta">aguardando 1º acesso</span>'}</td>
+        <td class="some">${esc(u.login)}</td><td>${u.tem_chave ? "••••" + esc(u.chave_fim) : '<span class="etq alerta">sem chave</span>'}</td>
+        <td>${usd(u.uso?.usd)}<br><span class="dica">${u.uso?.mensagens || 0} resp. · ${tk((u.uso?.tokens_in || 0) + (u.uso?.tokens_out || 0))} tokens</span></td>
+        <td><div class="btns"><button class="btn fantasma pequeno" data-k="${u.id}">Chave</button><button class="btn fantasma pequeno" data-c="${u.id}">Novo código</button>${u.id === eu.id ? "" : `<button class="btn perigo pequeno" data-a="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? "Desativar" : "Ativar"}</button>`}</div></td></tr>`).join("")}
+        </tbody></table><div class="dica" style="margin-top:8px">Total estimado no mês: <b>${usd(tot)}</b></div>`;
+      m._usuarios = usuarios;
+    } catch (x) { $("#tab-perfis", m).textContent = msgErro(x.codigo); }
+  };
+  $("#tab-perfis", m).onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return; const u = (m._usuarios || []).find((x) => x.id === (b.dataset.k || b.dataset.c || b.dataset.a)); if (!u) return;
+    if (b.dataset.k) {
+      const c = prompt(`Chave de API de ${u.nome} (começa com sk-ant-). Deixe vazio para cancelar.`); if (!c || !c.trim()) return;
+      b.disabled = true; b.textContent = "Testando...";
+      try { await api("admin_chave", { id: u.id, chave: c.trim() }); toast("Chave salva e testada"); if (u.id === eu.id) { eu.tem_chave = true; eu.chave_fim = c.trim().slice(-4); $("#faixa-chave").classList.add("oculto"); } await carregar(); }
+      catch (x) { toast(msgErro(x.codigo)); b.disabled = false; b.textContent = "Chave"; }
+    } else if (b.dataset.c) {
+      if (u.tem_senha && !confirm(`Gerar um código novo para ${u.nome}? Serve para criar outra senha (a atual continua valendo até ser trocada).`)) return;
+      try { const { codigo } = await api("admin_convite", { id: u.id }); mostrarCodigo(u.nome, u.login, codigo); await carregar(); } catch (x) { toast(msgErro(x.codigo)); }
+    } else if (b.dataset.a) {
+      const ativo = b.dataset.v === "1"; if (!ativo && !confirm(`Desativar ${u.nome}? A pessoa sai na hora e não entra mais até você ativar.`)) return;
+      try { await api("admin_ativo", { id: u.id, ativo }); await carregar(); } catch (x) { toast(msgErro(x.codigo)); }
+    }
+  };
+  $("#n-nome", m).oninput = () => { const l = $("#n-login", m); if (!l.dataset.mexeu) { const p = $("#n-nome", m).value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().split(/\s+/).filter(Boolean); l.value = p.length > 1 ? p[0] + "." + p[p.length - 1] : (p[0] || ""); } };
+  $("#n-login", m).oninput = (e) => e.target.dataset.mexeu = "1";
+  $("#f-novo", m).onsubmit = async (e) => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; $("#e-novo", m).textContent = "";
+    const nome = $("#n-nome", m).value.trim(), login = $("#n-login", m).value.trim().toLowerCase();
+    try { const j = await api("admin_criar", { nome, login, chave: $("#n-chave", m).value.trim() }); e.target.reset(); delete $("#n-login", m).dataset.mexeu; mostrarCodigo(nome, login, j.codigo); await carregar(); }
+    catch (x) { $("#e-novo", m).textContent = msgErro(x.codigo); } finally { b.disabled = false; }
+  };
+  carregar();
+}
+$("#btn-admin").onclick = abrirAdmin;
+
+// ---------- partida ----------
+(async () => {
+  if (!token) return mostrarLogin();
+  try { await iniciar(); } catch { mostrarLogin(); }
+})();
+</script>
+</body>
+</html>
