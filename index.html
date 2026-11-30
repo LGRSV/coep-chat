@@ -638,6 +638,7 @@ async function abrirAdmin() {
   const m = modal(`<div class="cab"><div><h3>Perfis da equipe</h3><div class="dica">Cada perfil usa a própria chave. Uso do mês estimado pelos preços oficiais.</div></div>${FECHAR}</div>
     <div class="secao"><h4>Novo perfil</h4>
       <form class="linha-form" id="f-novo"><div><label>Nome</label><input class="campo" id="n-nome" required maxlength="80"></div><div><label>Usuário</label><input class="campo" id="n-login" required placeholder="ex.: maria.silva" autocapitalize="none" spellcheck="false"></div>
+      <div><label>Modelo</label><select class="campo" id="n-modelo"><option value="">Livre (escolhe no chat)</option><option value="claude-sonnet-5-5">Só Sonnet 5.5</option><option value="claude-haiku-5-5">Só Haiku 5.5</option><option value="claude-opus-5-5">Só Opus 5.5</option></select></div>
       <div style="flex-basis:100%"><label>Chave de API (opcional: a pessoa pode colocar depois)</label><input class="campo" id="n-chave" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"></div>
       <button class="btn" type="submit">Criar perfil</button></form><div class="aviso-erro" id="e-novo"></div></div>
     <div class="secao"><h4>Perfis</h4><div id="tab-perfis" class="dica">Carregando...</div></div>`, true);
@@ -646,7 +647,7 @@ async function abrirAdmin() {
       const { usuarios } = await api("admin_listar");
       const tot = usuarios.reduce((s, u) => s + (u.uso?.usd || 0), 0);
       $("#tab-perfis", m).innerHTML = `<table class="tabela"><thead><tr><th>Nome</th><th class="some">Usuário</th><th>Chave</th><th>Uso no mês</th><th></th></tr></thead><tbody>${usuarios.map((u) => `
-        <tr style="${u.ativo ? "" : "opacity:.5"}"><td>${esc(u.nome)}${u.admin ? ' <span class="etq">admin</span>' : ""}<br>${!u.ativo ? '<span class="etq">desativado</span>' : u.tem_senha ? '<span class="etq ok">ativo</span>' : '<span class="etq alerta">aguardando 1º acesso</span>'}</td>
+        <tr style="${u.ativo ? "" : "opacity:.5"}"><td>${esc(u.nome)}${u.admin ? ' <span class="etq">admin</span>' : ""}${u.modelo_fixo ? ' <span class="etq">só ' + esc(u.modelo_fixo.replace('claude-','').replace(/-(\d)-(\d)$/,' $1.$2')) + '</span>' : ""}<br>${!u.ativo ? '<span class="etq">desativado</span>' : u.tem_senha ? '<span class="etq ok">ativo</span>' : '<span class="etq alerta">aguardando 1º acesso</span>'}</td>
         <td class="some">${esc(u.login)}</td><td>${u.tem_chave ? "••••" + esc(u.chave_fim) : '<span class="etq alerta">sem chave</span>'}</td>
         <td>${usd(u.uso?.usd)}<br><span class="dica">${u.uso?.mensagens || 0} resp. · ${tk((u.uso?.tokens_in || 0) + (u.uso?.tokens_out || 0))} tokens</span></td>
         <td><div class="btns"><button class="btn fantasma pequeno" data-k="${u.id}">Chave</button><button class="btn fantasma pequeno" data-c="${u.id}">Novo código</button>${u.id === eu.id ? "" : `<button class="btn perigo pequeno" data-a="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? "Desativar" : "Ativar"}</button>`}</div></td></tr>`).join("")}
@@ -674,7 +675,7 @@ async function abrirAdmin() {
   $("#f-novo", m).onsubmit = async (e) => {
     e.preventDefault(); const b = e.submitter; b.disabled = true; $("#e-novo", m).textContent = "";
     const nome = $("#n-nome", m).value.trim(), login = $("#n-login", m).value.trim().toLowerCase();
-    try { const j = await api("admin_criar", { nome, login, chave: $("#n-chave", m).value.trim() }); e.target.reset(); delete $("#n-login", m).dataset.mexeu; mostrarCodigo(nome, login, j.codigo); await carregar(); }
+    try { const j = await api("admin_criar", { nome, login, chave: $("#n-chave", m).value.trim(), modelo_fixo: $("#n-modelo", m).value || null }); e.target.reset(); delete $("#n-login", m).dataset.mexeu; mostrarCodigo(nome, login, j.codigo); await carregar(); }
     catch (x) { $("#e-novo", m).textContent = msgErro(x.codigo); } finally { b.disabled = false; }
   };
   carregar();

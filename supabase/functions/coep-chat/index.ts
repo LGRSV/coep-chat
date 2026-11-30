@@ -91,7 +91,7 @@ function cabecalhos(origem: string, tipo = "application/json; charset=utf-8") {
   };
 }
 
-type Usuario = { id: string; login: string; nome: string; admin: boolean; ativo: boolean; chave_cifrada: string | null; chave_fim: string | null };
+type Usuario = { id: string; login: string; nome: string; admin: boolean; ativo: boolean; chave_cifrada: string | null; chave_fim: string | null; modelo_fixo: string | null };
 class Erro extends Error { constructor(public codigo: string, public status = 400) { super(codigo); } }
 
 const loginOk = (v: unknown) => typeof v === "string" && /^[a-z0-9._-]{3,32}$/.test(v.trim().toLowerCase());
@@ -111,7 +111,7 @@ async function sessao(req: Request): Promise<Usuario> {
   if (!token || token.length > 100) throw new Erro("sessao", 401);
   const { data: s } = await db.from("coep_sessoes").select("usuario_id, expira_em").eq("token_hash", await sha256(token)).maybeSingle();
   if (!s || Date.parse(s.expira_em) < Date.now()) throw new Erro("sessao", 401);
-  const { data: u } = await db.from("coep_usuarios").select("id, login, nome, admin, ativo, chave_cifrada, chave_fim").eq("id", s.usuario_id).maybeSingle();
+  const { data: u } = await db.from("coep_usuarios").select("id, login, nome, admin, ativo, chave_cifrada, chave_fim, modelo_fixo").eq("id", s.usuario_id).maybeSingle();
   if (!u || !u.ativo) throw new Erro("sessao", 401);
   return u as Usuario;
 }
@@ -205,7 +205,7 @@ const paraApi = (blocos: Record<string, unknown>[]) => blocos.map(({ _nome, ...b
 // ---------- conversa com o Claude (streaming em linhas JSON) ----------
 async function enviar(u: Usuario, body: Record<string, unknown>, origem: string) {
   if (!u.chave_cifrada) throw new Erro("sem_chave");
-  const modelo = typeof body.modelo === "string" && MODELOS[body.modelo] ? body.modelo : MODELO_PADRAO;
+  const modelo = u.modelo_fixo && MODELOS[u.modelo_fixo] ? u.modelo_fixo : typeof body.modelo === "string" && MODELOS[body.modelo] ? body.modelo : MODELO_PADRAO;
   const blocos = montarUsuario(body.texto, body.anexos);
   let conversa: { id: string; titulo: string; modelo: string };
   if (body.conversa_id) {
@@ -337,7 +337,8 @@ async function acao(req: Request, body: Record<string, any>, origem: string): Pr
   switch (a) {
     case "eu": {
       const uso = (await usoMes([u.id]))[u.id];
-      return { ok: true, perfil: perfil(u), uso, modelos: Object.entries(MODELOS).map(([id, m]) => ({ id, nome: m.nome })), padrao: MODELO_PADRAO };
+      const fixo = u.modelo_fixo && MODELOS[u.modelo_fixo] ? u.modelo_fixo : null;
+      return { ok: true, perfil: perfil(u), uso, modelos: Object.entries(MODELOS).filter(([id]) => !fixo || id === fixo).map(([id, m]) => ({ id, nome: m.nome })), padrao: fixo || MODELO_PADRAO };
     }
     case "sair": {
       const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -387,12 +388,12 @@ async function acao(req: Request, body: Record<string, any>, origem: string): Pr
   if (!u.admin) throw new Erro("proibido", 403);
   switch (a) {
     case "admin_listar": {
-      const { data } = await db.from("coep_usuarios").select("id, login, nome, admin, ativo, chave_fim, chave_cifrada, senha_hash, convite_expira, ultimo_acesso, criado_em").order("nome");
+      const { data } = await db.from("coep_usuarios").select("id, login, nome, admin, ativo, chave_fim, chave_cifrada, senha_hash, convite_expira, ultimo_acesso, criado_em, modelo_fixo").order("nome");
       const lista = data || [];
       const uso = await usoMes(lista.map((x) => x.id));
       return { ok: true, usuarios: lista.map((x) => ({
         id: x.id, login: x.login, nome: x.nome, admin: x.admin, ativo: x.ativo, tem_chave: !!x.chave_cifrada, chave_fim: x.chave_fim,
-        tem_senha: !!x.senha_hash, convite_expira: x.convite_expira, ultimo_acesso: x.ultimo_acesso, uso: uso[x.id],
+        tem_senha: !!x.senha_hash, convite_expira: x.convite_expira, modelo_fixo: x.modelo_fixo, ultimo_acesso: x.ultimo_acesso, uso: uso[x.id],
       })) };
     }
     case "admin_criar": {
@@ -400,7 +401,8 @@ async function acao(req: Request, body: Record<string, any>, origem: string): Pr
       const nome = String(body.nome || "").replace(/\s+/g, " ").trim().slice(0, 80);
       if (!loginOk(login)) throw new Erro("login_formato");
       if (!nome) throw new Erro("nome");
-      const { data, error } = await db.from("coep_usuarios").insert({ login, nome }).select("id").single();
+      const modelo_fixo = typeof body.modelo_fixo === "string" && MODELOS[body.modelo_fixo] ? body.modelo_fixo : null;
+      const { data, error } = await db.from("coep_usuarios").insert({ login, nome, modelo_fixo }).select("id").single();
       if (error) throw new Erro(error.code === "23505" ? "login_existe" : "indisponivel", error.code === "23505" ? 409 : 503);
       if (typeof body.chave === "string" && body.chave.trim()) {
         try { await gravarChave(data.id, body.chave); } catch (e) { await db.from("coep_usuarios").delete().eq("id", data.id); throw e; }
@@ -418,6 +420,12 @@ async function acao(req: Request, body: Record<string, any>, origem: string): Pr
       const codigo = await novoConvite(body.id);
       await db.from("coep_usuarios").update({ falhas: 0, bloqueado_ate: null }).eq("id", body.id);
       return { ok: true, codigo };
+    }
+    case "admin_modelo": {
+      if (typeof body.id !== "string") throw new Erro("usuario");
+      const mf = typeof body.modelo_fixo === "string" && MODELOS[body.modelo_fixo] ? body.modelo_fixo : null;
+      await db.from("coep_usuarios").update({ modelo_fixo: mf }).eq("id", body.id);
+      return { ok: true };
     }
     case "admin_ativo": {
       if (typeof body.id !== "string" || body.id === u.id) throw new Erro("usuario");
