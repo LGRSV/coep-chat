@@ -344,7 +344,7 @@ $("#form-primeiro").onsubmit = async (e) => {
   e.preventDefault(); $("#erro-login").textContent = "";
   if ($("#p-senha").value !== $("#p-senha2").value) { $("#erro-login").textContent = "As senhas não são iguais."; return; }
   const b = e.submitter; b.disabled = true;
-  try { const j = await api("primeiro_acesso", { login: $("#p-login").value.trim().toLowerCase(), codigo: $("#p-codigo").value.trim().toUpperCase(), senha: $("#p-senha").value }); token = j.token; ls.set("coep_token", token); $("#p-senha").value = $("#p-senha2").value = ""; await iniciar(); }
+  try { const j = await api("primeiro_acesso", { login: $("#p-login").value.trim().toLowerCase(), codigo: normCodigo($("#p-codigo").value), senha: $("#p-senha").value }); token = j.token; ls.set("coep_token", token); $("#p-senha").value = $("#p-senha2").value = ""; await iniciar(); }
   catch (x) { $("#erro-login").textContent = msgErro(x.codigo); } finally { b.disabled = false; }
 };
 async function sair(silencioso) {
@@ -624,7 +624,7 @@ $("#faixa-config").onclick = abrirConfig;
 
 // ---------- administração ----------
 function textoConvite(nome, login, codigo) {
-  return `Oi, ${nome.split(" ")[0]}! Seu acesso ao Chat COEP:\n\nlink: ${LINK}\nusuário: ${login}\ncódigo de primeiro acesso: ${codigo}\n\nEntre em "Primeiro acesso", digite o usuário e o código e crie sua senha. O código vale uma vez, por 7 dias.`;
+  return `Oi, ${nome.split(" ")[0]}! Seu acesso ao Chat COEP:\n\n${LINK}#acesso=${login}~${codigo}\n\nAbre esse link, cria sua senha e pronto (o link já preenche usuário e código). Vale uma vez, por 7 dias.\nDepois, para entrar: ${LINK} , usuário ${login} e a senha que você criou.`;
 }
 function mostrarCodigo(nome, login, codigo) {
   const t = textoConvite(nome, login, codigo);
@@ -682,7 +682,21 @@ async function abrirAdmin() {
 $("#btn-admin").onclick = abrirAdmin;
 
 // ---------- partida ----------
+// Link de convite: #acesso=usuario~CODIGO preenche o primeiro acesso (o fragmento não vai a servidor nenhum).
+function lerConvite() {
+  const m = location.hash.match(/^#acesso=([a-z0-9._-]{3,32})~([A-Za-z0-9-]{10,11})$/);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname);
+  $("#aba-primeiro").click(); $("#p-login").value = m[1]; $("#p-codigo").value = normCodigo(m[2]);
+  return true;
+}
+function normCodigo(v) {
+  const s = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return s.length === 10 ? s.slice(0, 5) + "-" + s.slice(5) : String(v || "").trim().toUpperCase();
+}
+$("#p-codigo").addEventListener("blur", (e) => { e.target.value = normCodigo(e.target.value); });
 (async () => {
+  if (lerConvite()) { token = null; ls.set("coep_token", null); mostrarLogin(); $("#p-senha").focus(); return; }
   if (!token) return mostrarLogin();
   try { await iniciar(); } catch { mostrarLogin(); }
 })();
